@@ -1,0 +1,145 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Project Scatterplot: Interest vs Feasibility</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 20px; }
+    .chart-wrapper { max-width: 900px; }
+    .title { font-weight: 700; font-size: 22px; margin-bottom: 8px; }
+    .subtitle { color: #555; margin-bottom: 16px; }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .legend {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #444;
+    }
+    svg text, svg .tick text { font-size: 12px; }
+    .grid line { stroke: #e5e7eb; stroke-opacity: .9; shape-rendering: crispEdges; }
+    .grid path { stroke-width: 0; }
+  </style>
+</head>
+<body>
+  <div class="chart-wrapper">
+    <div class="title">Project Selection: Interest vs Feasibility</div>
+    <div class="subtitle">Hover over any point to see the project name.</div>
+    <div id="chart"></div>
+    <div class="legend">Axes scaled 1–5. Circles are filled green with a black outline.</div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script>
+    const data = [{"Project": "AI Model Interpretability", "Interest": 2.3333333333333335, "Feasibility": 2.1666666666666665}, {"Project": "Cascading Failures", "Interest": 2.3333333333333335, "Feasibility": 2.5}, {"Project": "Disease Treatment Graph", "Interest": 2.8333333333333335, "Feasibility": 3.1666666666666665}, {"Project": "Eco-Friendly Products", "Interest": 3.5, "Feasibility": 2.6666666666666665}, {"Project": "Food Access", "Interest": 3.1666666666666665, "Feasibility": 3.5}, {"Project": "Fraud Detection", "Interest": 3.0, "Feasibility": 4.0}, {"Project": "Fresh Start", "Interest": 4.166666666666667, "Feasibility": 3.8333333333333335}, {"Project": "Green Urban Planning", "Interest": 1.8333333333333333, "Feasibility": 2.5}, {"Project": "MyLine", "Interest": 4.0, "Feasibility": 3.8333333333333335}, {"Project": "Predicting Employee Attrition", "Interest": 2.8333333333333335, "Feasibility": 2.8333333333333335}, {"Project": "Programming Lang. and Package Dep.", "Interest": 3.8333333333333335, "Feasibility": 3.3333333333333335}, {"Project": "Wildfire Spread", "Interest": 2.8333333333333335, "Feasibility": 3.6666666666666665}, {"Project": "World Happiness & Life Satisfaction", "Interest": 3.3333333333333335, "Feasibility": 2.8333333333333335}];
+
+    const margin = { top: 20, right: 20, bottom: 50, left: 55 };
+    const width = 900 - margin.left - margin.right;
+    const height = 560 - margin.top - margin.bottom;
+
+    const svg = d3.select("#chart")
+      .append("svg")
+      .attr("width", width + margin.left + margin.right)
+      .attr("height", height + margin.top + margin.bottom)
+      .append("g")
+      .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+    const x = d3.scaleLinear().domain([1,5]).range([0, width]);
+    const y = d3.scaleLinear().domain([1,5]).range([height, 0]);
+
+    const xAxis = d3.axisBottom(x).ticks(8).tickSizeOuter(0);
+    const yAxis = d3.axisLeft(y).ticks(8).tickSizeOuter(0);
+
+    const xGrid = d3.axisBottom(x).ticks(8).tickSize(-height).tickFormat("");
+    const yGrid = d3.axisLeft(y).ticks(8).tickSize(-width).tickFormat("");
+
+    svg.append("g")
+      .attr("class", "grid")
+      .attr("transform", "translate(0," + height + ")")
+      .call(xGrid);
+
+    svg.append("g")
+      .attr("class", "grid")
+      .call(yGrid);
+
+    svg.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .call(xAxis);
+
+    svg.append("g").call(yAxis);
+
+    svg.append("text")
+      .attr("x", width / 2)
+      .attr("y", height + 40)
+      .attr("text-anchor", "middle")
+      .attr("font-weight", "600")
+      .text("Interest (Average Score)");
+
+    svg.append("text")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -height / 2)
+      .attr("y", -40)
+      .attr("text-anchor", "middle")
+      .attr("font-weight", "600")
+      .text("Feasibility (Average Score)");
+
+    const tooltip = d3.select("#tooltip");
+
+    svg.selectAll("circle")
+      .data(data)
+      .enter()
+      .append("circle")
+      .attr("cx", d => x(d.Interest))
+      .attr("cy", d => y(d.Feasibility))
+      .attr("r", 7)
+      .attr("fill", "#22c55e")
+      .attr("stroke", "#111")
+      .attr("stroke-width", 1.2)
+      .on("mousemove", function(event, d) {
+        const [mx, my] = d3.pointer(event, document.body);
+        tooltip
+          .style("left", (mx + 12) + "px")
+          .style("top", (my + 12) + "px")
+          .style("opacity", 1)
+          .html("<strong>" + d.Project + "</strong><br>Interest: " + d.Interest.toFixed(2) + "<br>Feasibility: " + d.Feasibility.toFixed(2));
+      })
+      .on("mouseleave", function() { tooltip.style("opacity", 0); });
+
+    const meanX = d3.mean(data, d => d.Interest);
+    const meanY = d3.mean(data, d => d.Feasibility);
+
+    svg.append("line")
+      .attr("x1", x(meanX)).attr("x2", x(meanX))
+      .attr("y1", 0).attr("y2", height)
+      .attr("stroke", "#9ca3af").attr("stroke-dasharray", "4,4");
+
+    svg.append("line")
+      .attr("y1", y(meanY)).attr("y2", y(meanY))
+      .attr("x1", 0).attr("x2", width)
+      .attr("stroke", "#9ca3af").attr("stroke-dasharray", "4,4");
+
+    svg.append("text")
+      .attr("x", x(meanX) + 5).attr("y", 15)
+      .attr("fill", "#6b7280").attr("font-size", 11)
+      .text("Avg Interest");
+
+    svg.append("text")
+      .attr("x", 5).attr("y", y(meanY) - 6)
+      .attr("fill", "#6b7280").attr("font-size", 11)
+      .text("Avg Feasibility");
+  </script>
+</body>
+</html>
